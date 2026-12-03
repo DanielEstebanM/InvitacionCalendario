@@ -2,46 +2,141 @@
 <html lang="es">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Invitación</title>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="light dark">
+<title>Te han invitado a un plan</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;600;700;800&display=swap" rel="stylesheet">
 <style>
-  :root { color-scheme: light dark; }
-  body { font-family: system-ui, -apple-system, "Segoe UI", sans-serif; margin: 0; min-height: 100vh; display: grid; place-items: center; background: #f2f2f2; color: #111; }
-  @media (prefers-color-scheme: dark) { body { background: #151515; color: #eee; } .card { background: #232323 !important; } .btn.sec { background: #333 !important; color: #eee !important; } }
-  .card { background: #fff; width: min(92vw, 420px); border-radius: 18px; padding: 26px; box-shadow: 0 10px 40px rgba(0,0,0,.15); }
-  h1 { font-size: 20px; margin: 0 0 6px; } .when { opacity: .75; margin: 0 0 4px; } .where, .desc { margin: 4px 0; font-size: 14px; opacity: .85; white-space: pre-wrap; }
-  .btn { display: block; width: 100%; box-sizing: border-box; text-align: center; padding: 13px; margin-top: 12px; border-radius: 12px; border: 0; font-size: 15px; font-weight: 600; cursor: pointer; text-decoration: none; background: #111; color: #fff; }
-  .btn.sec { background: #e6e6e6; color: #111; }
-  small { display: block; margin-top: 14px; opacity: .6; font-size: 12px; text-align: center; }
+  :root {
+    --bg: #ffffff; --text: #333344; --light: #777788;
+    --glass: rgba(255,255,255,.55); --glass-line: rgba(255,255,255,.7);
+    --ink: #000; --ink-text: #fff;
+    --blob1: 240,90,90; --blob2: 255,170,150;
+    --shadow: 0 18px 50px rgba(142,0,0,.14);
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #121212; --text: #e0e0e0; --light: #a0a0a0;
+      --glass: rgba(30,30,30,.62); --glass-line: rgba(255,255,255,.08);
+      --ink: #fff; --ink-text: #000;
+      --blob1: 150,30,40; --blob2: 90,20,30;
+      --shadow: 0 18px 50px rgba(0,0,0,.5);
+    }
+  }
+  * { box-sizing: border-box; }
+  html { -webkit-text-size-adjust: 100%; }
+  body {
+    margin: 0; min-height: 100vh; min-height: 100dvh;
+    background: var(--bg); color: var(--text);
+    font-family: 'Nunito', 'Segoe UI', Tahoma, sans-serif; line-height: 1.5;
+    display: flex; align-items: center; justify-content: center;
+    padding: max(16px, env(safe-area-inset-top)) 16px max(16px, env(safe-area-inset-bottom));
+    overflow-x: hidden;
+  }
+  body::before {
+    content: ""; position: fixed; inset: 0; z-index: -1; pointer-events: none;
+    background:
+      radial-gradient(ellipse at 70% 15%, rgba(var(--blob1), .75) 0%, rgba(var(--blob1), .4) 20%, rgba(var(--blob1), 0) 38%),
+      radial-gradient(ellipse at 15% 75%, rgba(var(--blob2), .55) 0%, rgba(var(--blob2), 0) 50%);
+    filter: blur(35px); transform: scale(1.15);
+    animation: drift 14s ease-in-out infinite alternate;
+  }
+  @keyframes drift { from { transform: scale(1.15) translate(-3%, -2%); } to { transform: scale(1.15) translate(5%, 4%); } }
+  @media (prefers-reduced-motion: reduce) { body::before { animation: none; } }
+
+  .card {
+    width: 100%; max-width: 440px;
+    background: var(--glass); border: 1px solid var(--glass-line);
+    -webkit-backdrop-filter: blur(14px); backdrop-filter: blur(14px);
+    border-radius: 22px; box-shadow: var(--shadow);
+    padding: clamp(18px, 5vw, 28px);
+    animation: rise .5s ease both;
+  }
+  @keyframes rise { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: none; } }
+  .kicker { margin: 0 0 14px; font-size: 13px; font-weight: 700; color: var(--light); letter-spacing: .3px; }
+
+  .plan { display: flex; gap: 16px; align-items: center; }
+  .day {
+    flex: 0 0 auto; width: 74px; padding: 9px 0 10px; text-align: center;
+    background: var(--ink); color: var(--ink-text); border-radius: 16px;
+  }
+  .day small { display: block; font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: .8px; opacity: .75; }
+  .day b { display: block; font-size: 32px; line-height: 1.05; font-weight: 800; }
+  .day span { display: block; font-size: 12px; font-weight: 600; text-transform: capitalize; opacity: .85; }
+  .info { min-width: 0; }
+  h1 { margin: 0; font-size: clamp(20px, 6vw, 25px); line-height: 1.2; font-weight: 800; overflow-wrap: anywhere; }
+  .meta { margin: 6px 0 0; font-size: 14px; color: var(--light); overflow-wrap: anywhere; }
+  .meta + .meta { margin-top: 2px; }
+  .desc { margin: 16px 0 0; padding-top: 14px; border-top: 1px solid rgba(128,128,128,.25); font-size: 14px; white-space: pre-wrap; overflow-wrap: anywhere; }
+
+  .actions { margin-top: 20px; display: grid; gap: 10px; }
+  .btn {
+    display: block; width: 100%; padding: 14px 16px; border-radius: 14px; border: 2px solid transparent;
+    font: inherit; font-size: 15px; font-weight: 700; text-align: center; text-decoration: none; cursor: pointer;
+    transition: transform .15s ease, opacity .15s ease;
+  }
+  .btn:active { transform: scale(.98); }
+  .btn.main { background: var(--ink); color: var(--ink-text); }
+  .btn.alt { background: transparent; color: var(--text); border-color: rgba(128,128,128,.4); }
+  @media (hover: hover) { .btn:hover { transform: translateY(-2px); } }
+  .foot { margin: 16px 0 0; text-align: center; font-size: 12px; color: var(--light); }
+  .err h1 { font-size: 22px; } .err p { margin: 8px 0 0; color: var(--light); }
+  @media (max-width: 360px) { .plan { flex-direction: column; align-items: flex-start; } }
 </style>
 </head>
 <body>
-<div class="card" id="card"><h1>Invitación</h1><p>Cargando…</p></div>
+<main class="card" id="card"><p class="kicker">Cargando…</p></main>
 <script>
 (function () {
   var card = document.getElementById('card');
   function dec(s) { var b = atob(s.replace(/-/g, '+').replace(/_/g, '/')); var u = Uint8Array.from(b, function (c) { return c.charCodeAt(0); }); return new TextDecoder().decode(u); }
-  var m = /[#&?]d=([A-Za-z0-9_\-]+)/.exec(location.hash + location.search), o;
-  try { o = JSON.parse(dec(m[1])); if (!o.t || !/^\d{4}-\d{2}-\d{2}$/.test(o.s)) throw 0; } catch (e) { card.innerHTML = '<h1>Enlace no válido</h1><p>Pídele que te lo envíe otra vez.</p>'; return; }
-  var d = new Date(o.s + 'T00:00:00');
-  var when = d.toLocaleDateString('es-ES', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' }) + (o.st ? ' · ' + o.st + (o.et ? '–' + o.et : '') : '');
   function esc(t) { return String(t).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
-  card.innerHTML = '<h1>' + esc(o.t) + '</h1><p class="when">' + esc(when) + '</p>' + (o.l ? '<p class="where">📍 ' + esc(o.l) + '</p>' : '') + (o.d ? '<p class="desc">' + esc(o.d) + '</p>' : '') +
-    '<a class="btn" id="app" href="calendario://plan?d=' + m[1] + '">Abrir en Calendario (PC)</a>' +
-    '<button class="btn sec" id="ics">Añadir al calendario del móvil (.ics)</button>' +
-    '<small>No hace falta aceptar nada: se añade directamente.</small>';
+  var m = /[#&?]d=([A-Za-z0-9_\-]+)/.exec(location.hash + location.search), o;
+  try { o = JSON.parse(dec(m[1])); if (!o.t || !/^\d{4}-\d{2}-\d{2}$/.test(o.s)) throw 0; }
+  catch (e) { card.className = 'card err'; card.innerHTML = '<h1>Este enlace no es válido</h1><p>Puede que se haya cortado al copiarlo. Pídele que te lo envíe otra vez.</p>'; return; }
+
+  var d = new Date(o.s + 'T00:00:00');
+  var wd = d.toLocaleDateString('es-ES', { weekday: 'short' }).replace('.', '');
+  var mon = d.toLocaleDateString('es-ES', { month: 'short' }).replace('.', '');
+  var long = d.toLocaleDateString('es-ES', { weekday: 'long', day: 'numeric', month: 'long' });
+  var when = o.st ? o.st + (o.et ? ' – ' + o.et : '') : 'Todo el día';
+  if (o.e && o.e !== o.s) {
+    var e2 = new Date(o.e + 'T00:00:00');
+    when = 'Hasta el ' + e2.toLocaleDateString('es-ES', { weekday: 'long', day: 'numeric', month: 'long' });
+  }
+
+  card.innerHTML =
+    '<p class="kicker">Te han invitado a un plan</p>' +
+    '<div class="plan"><div class="day"><small>' + esc(wd) + '</small><b>' + d.getDate() + '</b><span>' + esc(mon) + '</span></div>' +
+    '<div class="info"><h1>' + esc(o.t) + '</h1><p class="meta">' + esc(long) + '</p><p class="meta">' + esc(when) + '</p>' +
+    (o.l ? '<p class="meta">' + esc(o.l) + '</p>' : '') + '</div></div>' +
+    (o.d ? '<p class="desc">' + esc(o.d) + '</p>' : '') +
+    '<div class="actions"><button class="btn main" id="ics" type="button">Añadir a mi calendario</button>' +
+    '<a class="btn alt" href="calendario://plan?d=' + m[1] + '">Abrir en la app (PC)</a></div>' +
+    '<p class="foot">No hace falta aceptar ni responder.</p>';
+
   function pad(n) { return (n < 10 ? '0' : '') + n; }
   function ymd(s) { return s.replace(/-/g, ''); }
   function addDay(s) { var x = new Date(s + 'T00:00:00'); x.setDate(x.getDate() + 1); return x.getFullYear() + pad(x.getMonth() + 1) + pad(x.getDate()); }
-  function esc2(t) { return String(t).replace(/\\/g, '\\\\').replace(/;/g, '\;').replace(/,/g, '\\,').replace(/\n/g, '\\n'); }
+  function ics(t) { return String(t).replace(/\\/g, '\\\\').replace(/;/g, '\;').replace(/,/g, '\\,').replace(/\r?\n/g, '\\n'); }
   document.getElementById('ics').onclick = function () {
-    var L = ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//Calendario//ES', 'BEGIN:VEVENT', 'UID:' + Date.now() + '@calendario', 'DTSTAMP:' + new Date().toISOString().replace(/[-:]/g, '').slice(0, 15) + 'Z', 'SUMMARY:' + esc2(o.t)];
-    if (o.st) { L.push('DTSTART:' + ymd(o.s) + 'T' + o.st.replace(':', '') + '00'); L.push('DTEND:' + ymd(o.e || o.s) + 'T' + (o.et || o.st).replace(':', '') + '00'); }
-    else { L.push('DTSTART;VALUE=DATE:' + ymd(o.s)); L.push('DTEND;VALUE=DATE:' + addDay(o.e || o.s)); }
-    if (o.l) L.push('LOCATION:' + esc2(o.l));
-    if (o.d) L.push('DESCRIPTION:' + esc2(o.d));
+    var L = ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//Calendario//ES', 'BEGIN:VEVENT', 'UID:' + Date.now() + '@calendario',
+      'DTSTAMP:' + new Date().toISOString().replace(/[-:]/g, '').slice(0, 15) + 'Z', 'SUMMARY:' + ics(o.t)];
+    if (o.st) {
+      L.push('DTSTART:' + ymd(o.s) + 'T' + o.st.replace(':', '') + '00');
+      L.push('DTEND:' + ymd(o.e || o.s) + 'T' + (o.et || o.st).replace(':', '') + '00');
+    } else {
+      L.push('DTSTART;VALUE=DATE:' + ymd(o.s));
+      L.push('DTEND;VALUE=DATE:' + addDay(o.e || o.s));
+    }
+    if (o.l) L.push('LOCATION:' + ics(o.l));
+    if (o.d) L.push('DESCRIPTION:' + ics(o.d));
     L.push('CATEGORIES:Planes', 'END:VEVENT', 'END:VCALENDAR');
-    var a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([L.join('\r\n')], { type: 'text/calendar' })); a.download = 'plan.ics'; document.body.appendChild(a); a.click(); a.remove();
+    var a = document.createElement('a');
+    a.href = URL.createObjectURL(new Blob([L.join('\r\n')], { type: 'text/calendar' }));
+    a.download = 'plan.ics'; document.body.appendChild(a); a.click(); a.remove();
   };
 })();
 </script>
