@@ -43,7 +43,6 @@
     L.push('CATEGORIES:Planes', 'END:VEVENT', 'END:VCALENDAR');
     var a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([L.join('\r\n')], { type: 'text/calendar' })); a.download = 'plan.ics'; document.body.appendChild(a); a.click(); a.remove();
   };
-  if (!/Android|iPhone|iPad|Mobile/i.test(navigator.userAgent)) setTimeout(function () { location.href = 'calendario://plan?d=' + m[1]; }, 400);
 })();
 </script>
 </body>
