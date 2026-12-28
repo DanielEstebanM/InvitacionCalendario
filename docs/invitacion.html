@@ -71,9 +71,9 @@
   h2 { margin: 26px 0 12px; font-size: 18px; line-height: 1.3; font-weight: 800; overflow-wrap: anywhere; }
   input {
     display: block; width: 100%; height: 52px; padding: 0 18px; border: 0; border-radius: 20px;
-    background: var(--field); color: var(--text); font: 600 17px/1.2 inherit; font-family: inherit;
+    background: var(--field); color: var(--text); font-family: inherit; font-size: 18px; line-height: 1.2; font-weight: 700;
   }
-  input::placeholder { color: var(--light); opacity: 1; font-weight: 400; }
+  input::placeholder { color: var(--light); opacity: 1; font-weight: 600; }
   .rsvp { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 10px; }
   button, .btn { font-family: inherit; cursor: pointer; -webkit-tap-highlight-color: transparent; }
   .rsvp button { height: 56px; border: 0; border-radius: 28px; background: var(--field); color: var(--text); font-size: 18px; font-weight: 800; transition: transform .15s ease, opacity .15s ease; }
@@ -91,6 +91,14 @@
   }
   .btn.main { background: var(--ink); color: var(--ink-text); }
   .btn:active, .rsvp button:active { transform: scale(.98); }
+  /* Pregunta antes de abrir el mapa */
+  dialog { width: calc(100% - 40px); max-width: 380px; padding: 24px 20px 20px; border: 0; border-radius: 30px; background: var(--bg); color: var(--text); text-align: center; box-shadow: 0 20px 60px rgba(0,0,0,.35); }
+  dialog::backdrop { background: rgba(0,0,0,.5); }
+  dialog h2 { margin: 0 0 8px; font-size: 20px; }
+  dialog p { margin: 0 0 20px; color: var(--light); overflow-wrap: anywhere; }
+  dialog div { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  dialog .btn { padding: 8px 10px; }
+  dialog .btn:not(.main) { background: rgba(127,127,135,.17); }
   :focus-visible { outline: 3px solid #2563eb; outline-offset: 2px; }
   .foot { margin: 18px 0 0; font-size: 14px; color: var(--light); }
   .foot a { color: inherit; }
@@ -152,6 +160,20 @@
     return base + (p.until && o.r !== 'mw' ? ' hasta el ' + say(p.until, { day: 'numeric', month: 'long', year: 'numeric' }) : '') + (n ? ', menos ' + n + (n === 1 ? ' día' : ' días') : '');
   }
 
+  // Un toque sin querer no saca de la página: antes de abrir el mapa se pregunta
+  function askMap(link) {
+    var d = el('dialog'), row = el('div'), go = el('a', 'btn main', 'Abrir en Maps'), title = el('h2', '', '¿Ver la ubicación?'), at = 0;
+    if (!d.showModal) return;   // navegadores antiguos: el enlace se abre como siempre
+    title.id = 'mapTitle'; d.setAttribute('aria-labelledby', 'mapTitle');
+    go.href = link.href; go.target = '_blank'; go.rel = 'noopener noreferrer';
+    go.addEventListener('click', function (e) { if (Date.now() - at < 350) e.preventDefault(); else d.close(); });   // un doble toque no cuenta
+    row.append(button('btn', 'Cancelar', function () { d.close(); }), go);
+    d.append(title, el('p', '', p.place), row);
+    d.addEventListener('click', function (e) { if (e.target === d && Date.now() - at >= 350) { var b = d.getBoundingClientRect(); if (e.clientY < b.top || e.clientY > b.bottom || e.clientX < b.left || e.clientX > b.right) d.close(); } });
+    document.body.append(d);
+    link.addEventListener('click', function (e) { e.preventDefault(); at = Date.now(); d.showModal(); });
+  }
+
   // ---- La tarjeta ----
   var from = el('p', 'from'), logo = el('img'), plan = el('div', 'plan'), day = el('div', 'day'), info = el('div', 'info');
   logo.src = APP + 'movil/icon-192.png'; logo.alt = ''; logo.onerror = function () { logo.remove(); };
@@ -163,7 +185,7 @@
   if (p.place) {
     var where = el('p', 'meta'), map = el('a', '', p.place);
     map.href = 'https://www.google.com/maps/search/?api=1&query=' + encodeURIComponent(p.place); map.target = '_blank'; map.rel = 'noopener noreferrer';
-    where.append(map); info.append(where);
+    where.append(map); info.append(where); askMap(map);
   }
   plan.append(day, info);
   card.replaceChildren(from, plan);
