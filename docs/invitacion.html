@@ -96,9 +96,10 @@
   dialog::backdrop { background: rgba(0,0,0,.5); }
   dialog h2 { margin: 0 0 8px; font-size: 20px; }
   dialog p { margin: 0 0 20px; color: var(--light); overflow-wrap: anywhere; }
-  dialog div { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  dialog div { display: grid; gap: 8px; }
   dialog .btn { padding: 8px 10px; }
   dialog .btn:not(.main) { background: rgba(127,127,135,.17); }
+  dialog .btn.plain { background: none; }
   :focus-visible { outline: 3px solid #2563eb; outline-offset: 2px; }
   .foot { margin: 18px 0 0; font-size: 14px; color: var(--light); }
   .foot a { color: inherit; }
@@ -162,16 +163,26 @@
 
   // Un toque sin querer no saca de la página: antes de abrir el mapa se pregunta
   function askMap(link) {
-    var d = el('dialog'), row = el('div'), go = el('a', 'btn main', 'Abrir en Maps'), title = el('h2', '', '¿Ver la ubicación?'), at = 0;
+    var d = el('dialog'), title = el('h2', '', '¿Ver la ubicación?'), q = encodeURIComponent(p.place), at = 0, isApple = /iPhone|iPad|iPod|Macintosh/.test(navigator.userAgent);
     if (!d.showModal) return;   // navegadores antiguos: el enlace se abre como siempre
+    function early() { return Date.now() - at < 350; }   // un doble toque no cuenta
+    function go(cls, text, href) {
+      var a = el('a', cls, text); a.href = href; a.target = '_blank'; a.rel = 'noopener noreferrer';
+      a.addEventListener('click', function (e) { if (early()) e.preventDefault(); else d.close(); });
+      return a;
+    }
     title.id = 'mapTitle'; d.setAttribute('aria-labelledby', 'mapTitle');
-    go.href = link.href; go.target = '_blank'; go.rel = 'noopener noreferrer';
-    go.addEventListener('click', function (e) { if (Date.now() - at < 350) e.preventDefault(); else d.close(); });   // un doble toque no cuenta
-    row.append(button('btn', 'Cancelar', function () { d.close(); }), go);
+    var row = el('div'), copy = button('btn', 'Copiar dirección', function () {
+      if (!navigator.clipboard) { copy.textContent = 'No se ha podido copiar'; return; }
+      navigator.clipboard.writeText(p.place).then(function () { copy.textContent = 'Copiada'; }, function () { copy.textContent = 'No se ha podido copiar'; });
+    });
+    row.append(go('btn main', isApple ? 'Abrir en Google Maps' : 'Abrir en Maps', link.href));
+    if (isApple) row.append(go('btn', 'Abrir en Apple Maps', 'https://maps.apple.com/?q=' + q));
+    row.append(go('btn', 'Cómo llegar', 'https://www.google.com/maps/dir/?api=1&destination=' + q), copy, button('btn plain', 'Cancelar', function () { d.close(); }));
     d.append(title, el('p', '', p.place), row);
-    d.addEventListener('click', function (e) { if (e.target === d && Date.now() - at >= 350) { var b = d.getBoundingClientRect(); if (e.clientY < b.top || e.clientY > b.bottom || e.clientX < b.left || e.clientX > b.right) d.close(); } });
+    d.addEventListener('click', function (e) { if (e.target === d && !early()) { var b = d.getBoundingClientRect(); if (e.clientY < b.top || e.clientY > b.bottom || e.clientX < b.left || e.clientX > b.right) d.close(); } });
     document.body.append(d);
-    link.addEventListener('click', function (e) { e.preventDefault(); at = Date.now(); d.showModal(); });
+    link.addEventListener('click', function (e) { e.preventDefault(); copy.textContent = 'Copiar dirección'; at = Date.now(); d.showModal(); });
   }
 
   // ---- La tarjeta ----
