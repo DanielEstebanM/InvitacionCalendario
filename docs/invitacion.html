@@ -101,6 +101,7 @@
   dialog .btn:not(.main) { background: rgba(127,127,135,.17); }
   dialog .btn.plain { background: none; }
   :focus-visible { outline: 3px solid #2563eb; outline-offset: 2px; }
+  dialog:focus, dialog h2:focus { outline: 0; }
   .foot { margin: 18px 0 0; font-size: 14px; color: var(--light); }
   .foot a { color: inherit; }
 </style>
@@ -171,7 +172,8 @@
       a.addEventListener('click', function (e) { if (early()) e.preventDefault(); else d.close(); });
       return a;
     }
-    title.id = 'mapTitle'; d.setAttribute('aria-labelledby', 'mapTitle');
+    title.id = 'mapTitle'; title.tabIndex = -1; title.autofocus = true;   // el foco va al título: si no, el iPhone rodea el primer botón
+    d.setAttribute('aria-labelledby', 'mapTitle');
     var row = el('div'), copy = button('btn', 'Copiar dirección', function () {
       if (!navigator.clipboard) { copy.textContent = 'No se ha podido copiar'; return; }
       navigator.clipboard.writeText(p.place).then(function () { copy.textContent = 'Copiada'; }, function () { copy.textContent = 'No se ha podido copiar'; });
@@ -182,7 +184,7 @@
     d.append(title, el('p', '', p.place), row);
     d.addEventListener('click', function (e) { if (e.target === d && !early()) { var b = d.getBoundingClientRect(); if (e.clientY < b.top || e.clientY > b.bottom || e.clientX < b.left || e.clientX > b.right) d.close(); } });
     document.body.append(d);
-    link.addEventListener('click', function (e) { e.preventDefault(); copy.textContent = 'Copiar dirección'; at = Date.now(); d.showModal(); });
+    link.addEventListener('click', function (e) { e.preventDefault(); copy.textContent = 'Copiar dirección'; at = Date.now(); d.showModal(); title.focus({ preventScroll: true }); });
   }
 
   // ---- La tarjeta ----
