@@ -85,6 +85,8 @@
   .note:empty { display: none; }
 
   .actions { display: grid; gap: 10px; }
+  .steps { margin: 4px 0 0; padding: 14px 18px 14px 38px; border-radius: 20px; background: var(--field); font-weight: 600; }
+  .steps li + li { margin-top: 6px; }
   .btn {
     display: flex; align-items: center; justify-content: center; width: 100%; min-height: 52px; padding: 8px 18px; border: 0; border-radius: 26px;
     background: var(--field); color: var(--text); font-size: 16px; font-weight: 700; text-align: center; text-decoration: none; transition: transform .15s ease;
@@ -131,12 +133,34 @@
   function cap(t) { return t.charAt(0).toUpperCase() + t.slice(1); }
   function dec(s) { return new TextDecoder().decode(Uint8Array.from(atob(s.replace(/-/g, '+').replace(/_/g, '/')), function (c) { return c.charCodeAt(0); })); }
 
-  var m = /[#&?]d=([A-Za-z0-9_-]+)/.exec(location.hash + location.search), o;
-  try { o = JSON.parse(dec(m[1])); if (!str(o.t, 120) || !isDay(o.s)) throw 0; }
-  catch (e) {
-    card.replaceChildren(el('h1', '', 'Este enlace no es válido'), el('p', 'meta', 'Puede que se haya cortado al copiarlo. Pide que te lo envíen otra vez.'));
-    return;
+  // Dos clases de enlace: el largo lleva el plan dentro (#d=…); el corto, solo la clave (#clave) con la que se abre el que guarda el servidor,
+  // que lo tiene cifrado: lo que va detrás de # no sale nunca de este navegador
+  var all = location.hash + location.search, m = /[#&?]d=([A-Za-z0-9_-]+)/.exec(all), key = m ? '' : (/^#(?:i=)?([A-Za-z0-9_-]{16})$/.exec(location.hash) || [])[1] || '';
+  window.addEventListener('hashchange', function () { location.reload(); });
+  function stop(title, text, again) {
+    card.replaceChildren(el('h1', '', title), el('p', 'meta', text));
+    if (again) { var b = button('btn main', 'Reintentar', function () { location.reload(); }); b.style.marginTop = '20px'; card.append(b); }
   }
+  function b64(buf) { var s = ''; new Uint8Array(buf).forEach(function (b) { s += String.fromCharCode(b); }); return btoa(s).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, ''); }
+  function sha(t) { return crypto.subtle.digest('SHA-256', new TextEncoder().encode(t)); }
+  async function fetchPlan() {
+    var id = b64(await sha('plan|' + key)).slice(0, 22);
+    var r = await (await fetch(SERVER + '/plan/ver', { method: 'POST', body: JSON.stringify({ i: id }) })).json();
+    if (r.nada) return null;
+    if (!r.d) throw 0;
+    var raw = Uint8Array.from(atob(r.d.replace(/-/g, '+').replace(/_/g, '/')), function (c) { return c.charCodeAt(0); });
+    var k = await crypto.subtle.importKey('raw', await sha('clave|' + key), 'AES-GCM', false, ['decrypt']);
+    return b64(await crypto.subtle.decrypt({ name: 'AES-GCM', iv: raw.slice(0, 12) }, k, raw.slice(12)));
+  }
+  if (key) fetchPlan().then(function (d) {
+    if (d) show(d); else stop('Esta invitación ya no está disponible', 'Puede que el plan ya haya pasado o que el enlace se haya cortado al copiarlo.');
+  }, function () { stop('No se ha podido abrir la invitación', 'Comprueba la conexión y vuelve a intentarlo.', true); });
+  else show(m ? m[1] : '');
+
+  function show(data) {
+  var o;
+  try { o = JSON.parse(dec(data)); if (!str(o.t, 120) || !isDay(o.s)) throw 0; }
+  catch (e) { stop('Este enlace no es válido', 'Puede que se haya cortado al copiarlo. Pide que te lo envíen otra vez.'); return; }
 
   // ---- Datos del plan. Los enlaces antiguos no llevan nombre, repetición, aviso ni código ----
   var p = { title: str(o.t, 120), start: o.s, end: isDay(o.e) && o.e > o.s ? o.e : '', from: isTime(o.st) ? o.st : '', place: str(o.l, 200), desc: typeof o.d === 'string' ? o.d.slice(0, 1000) : '', host: str(o.n, 40), code: CODE.test(o.k || '') ? o.k : '' };
@@ -263,7 +287,7 @@
   function ics() {
     var r = range(), v = p.from ? ':' : ';VALUE=DATE:', now = new Date();
     // El mismo plan lleva siempre el mismo UID: si se vuelve a añadir, el calendario puede reconocerlo
-    var L = ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//Calendario//ES', 'CALSCALE:GREGORIAN', 'METHOD:PUBLISH', 'BEGIN:VEVENT', 'UID:' + (p.code || m[1].slice(-40)) + '@calendario',
+    var L = ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//Calendario//ES', 'CALSCALE:GREGORIAN', 'METHOD:PUBLISH', 'BEGIN:VEVENT', 'UID:' + (p.code || data.slice(-40)) + '@calendario',
       'DTSTAMP:' + now.toISOString().replace(/[-:]/g, '').slice(0, 15) + 'Z', 'SEQUENCE:' + Math.floor(now / 60000 - 29000000), 'DTSTART' + v + r[0], 'DTEND' + v + r[1], 'SUMMARY:' + esc(p.title)];
     if (p.rep) L.push('RRULE:' + rule());
     p.skip.forEach(function (d) { L.push('EXDATE' + (p.from ? ':' + stamp(d, p.from) : ';VALUE=DATE:' + flat(d))); });
@@ -283,7 +307,7 @@
       (p.place ? '&location=' + encodeURIComponent(p.place) : '') + (p.desc ? '&details=' + encodeURIComponent(p.desc) : '') + (p.rep ? '&recur=' + encodeURIComponent('RRULE:' + rule()) : '');
   }
   // Para la app: el mismo plan y, si ya se ha respondido, la respuesta, para no contar a la misma persona dos veces
-  function appLink() { return APP + '#d=' + m[1] + (mine ? '&q=' + mine.q + '&r=' + mine.v : ''); }
+  function appLink() { return APP + (key ? '#i=' + key : '#d=' + data) + (mine ? '&q=' + mine.q + '&r=' + mine.v : ''); }
 
   var add = el('section'), acts = el('div', 'actions'), hint = el('p', 'note'); hint.setAttribute('role', 'status');
   acts.append(button('btn main', ios ? 'Añadir al calendario del iPhone' : 'Añadir a mi calendario', function () {
@@ -295,17 +319,24 @@
   if (!p.skip.length) {   // el enlace de Google no admite días sueltos excluidos
     var g = el('a', 'btn', 'Añadir a Google Calendar'); g.href = google(); g.target = '_blank'; g.rel = 'noopener noreferrer'; acts.append(g);
   }
-  if (ios) {   // en el iPhone los enlaces se abren en Safari, nunca en la app instalada
-    acts.append(button('btn', 'Tengo la app Calendario', function () {
-      function done() { hint.textContent = 'Enlace copiado. En Calendario, entra en Ajustes, toca «Añadir invitación» y pégalo.'; }
-      navigator.clipboard.writeText(appLink()).then(done, function () { hint.textContent = 'No se ha podido copiar. Copia el enlace del mensaje y pégalo en Ajustes, «Añadir invitación».'; });
-    }));
+  if (ios) {   // el iPhone no deja que una web abra una app instalada desde Safari: se copia el enlace y se dice dónde pegarlo
+    var steps = el('ol', 'steps'); steps.hidden = true;
+    var mineBtn = button('btn', 'Tengo la app Calendario', function () {
+      function tell(first) {
+        steps.replaceChildren.apply(steps, [first, 'Abre Calendario desde tu pantalla de inicio.', 'Entra en Ajustes y toca «Añadir invitación».', 'Toca «Pegar».'].map(function (t) { return el('li', '', t); }));
+        steps.hidden = false; steps.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+      }
+      if (!navigator.clipboard) { tell('Copia el enlace del mensaje.'); return; }
+      navigator.clipboard.writeText(appLink()).then(function () { mineBtn.textContent = 'Enlace copiado'; tell('El enlace ya está copiado.'); }, function () { tell('Copia el enlace del mensaje.'); });
+    });
+    steps.setAttribute('role', 'status');
+    acts.append(mineBtn, steps);
   } else {
     var open = el('a', 'btn', 'Tengo la app Calendario'); open.href = appLink(); acts.append(open);
     open.addEventListener('click', function () { open.href = appLink(); });
   }
   add.append(el('h2', '', 'Guárdalo en tu calendario'), acts, hint);
-  if (!phone) { var pc = el('p', 'foot'), l = el('a', '', 'Abrirlo en el programa de PC'); l.href = 'calendario://plan?d=' + m[1]; pc.append(l); add.append(pc); }
+  if (!phone) { var pc = el('p', 'foot'), l = el('a', '', 'Abrirlo en el programa de PC'); l.href = 'calendario://plan?d=' + data; pc.append(l); add.append(pc); }
 
   // Si no va, guardarlo sobra
   function order() { add.hidden = !!(mine && !mine.v && !editing); }
@@ -314,6 +345,7 @@
     var foot = el('p', 'foot', 'Tu nombre y tu respuesta son para ' + host + ' y se borran un tiempo después del plan. '), more = el('a', '', 'Privacidad');
     more.href = APP + 'privacidad.html'; foot.append(more); card.append(foot);
   } else card.append(add);
+  }
 })();
 </script>
 </body>
